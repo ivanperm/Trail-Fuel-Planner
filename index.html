@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Планировщик питания для трейла</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Расчет этапов, времени и гелей</p>
+        <h1>Планировщик питания для трейла</h1>
+        <p class="hero-text">
+          Введите этапы дистанции, их набор высоты, целевой темп или скорость и интервал приема гелей.
+          Приложение посчитает приведенные километры, время на этапах и количество гелей по вашим правилам.
+        </p>
+      </div>
+      <div class="hero-badge" id="autosave-status">Автосохранение включено</div>
+    </header>
+
+    <main class="layout">
+      <section class="panel form-panel">
+        <div class="panel-header">
+          <h2>Расчет</h2>
+          <p>Один текущий расчет сохраняется в браузере автоматически.</p>
+        </div>
+
+        <div class="top-form">
+          <label class="field field-wide">
+            <span>Название расчета</span>
+            <input id="plan-name" type="text" placeholder="Например: Таганай Trail 35 км">
+          </label>
+
+          <label class="field">
+            <span>Интервал приема гелей, мин</span>
+            <input id="gel-interval" type="number" min="1" step="1" placeholder="60">
+            <p id="gel-interval-error" class="error-text"></p>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="add-stage" class="button button-primary" type="button">Добавить этап</button>
+          <button id="export-csv" class="button" type="button">Экспорт CSV</button>
+          <button id="reset-plan" class="button button-danger" type="button">Новый расчет</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="stages-table">
+            <thead>
+              <tr>
+                <th>Этап</th>
+                <th>Км</th>
+                <th>Набор, м</th>
+                <th>Режим</th>
+                <th>Скорость / темп</th>
+                <th>Приведенные км</th>
+                <th>Время</th>
+                <th>Гели</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="stages-body"></tbody>
+          </table>
+        </div>
+
+        <p id="table-empty" class="empty-state">Добавьте хотя бы один этап, чтобы начать расчет.</p>
+      </section>
+
+      <aside class="panel summary-panel">
+        <div class="panel-header">
+          <h2>Итоги</h2>
+          <p>Сводка по всей дистанции обновляется автоматически.</p>
+        </div>
+
+        <div class="summary-grid">
+          <article class="summary-card">
+            <span class="summary-label">Этапов</span>
+            <strong id="summary-stages">0</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Километраж</span>
+            <strong id="summary-distance">0.0 км</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Набор высоты</span>
+            <strong id="summary-elevation">0 м</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Приведенные км</span>
+            <strong id="summary-adjusted">0.0 км</strong>
+          </article>
+          <article class="summary-card">
+            <span class="summary-label">Общее время</span>
+            <strong id="summary-time">0:00</strong>
+          </article>
+          <article class="summary-card accent">
+            <span class="summary-label">Всего гелей</span>
+            <strong id="summary-gels">0</strong>
+          </article>
+        </div>
+
+        <section class="rules">
+          <h3>Правила расчета</h3>
+          <ul>
+            <li>Приведенные километры = км + набор высоты / 100.</li>
+            <li>Скорость и темп задаются для приведенных километров.</li>
+            <li>Гели считаются по полным интервалам, строго меньшим времени этапа.</li>
+            <li>После каждого этапа считается, что есть пункт питания.</li>
+          </ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <template id="stage-row-template">
+    <tr class="stage-row">
+      <td>
+        <label class="sr-only" data-role="label-name">Название этапа</label>
+        <input data-role="name" type="text" placeholder="Этап">
+        <p class="error-text" data-error-for="name"></p>
+      </td>
+      <td>
+        <label class="sr-only" data-role="label-distance">Километраж</label>
+        <input data-role="distance" type="text" inputmode="decimal" placeholder="12,5">
+        <p class="error-text" data-error-for="distance"></p>
+      </td>
+      <td>
+        <label class="sr-only" data-role="label-elevation">Набор высоты</label>
+        <input data-role="elevation" type="text" inputmode="numeric" placeholder="650">
+        <p class="error-text" data-error-for="elevation"></p>
+      </td>
+      <td>
+        <label class="sr-only" data-role="label-speed-unit">Режим скорости</label>
+        <select data-role="speed-unit">
+          <option value="kmh">км/ч</option>
+          <option value="pace">мин/км</option>
+        </select>
+      </td>
+      <td>
+        <label class="sr-only" data-role="label-speed-value">Скорость или темп</label>
+        <input data-role="speed-value" type="text" placeholder="6.5 или 6:30">
+        <p class="error-text" data-error-for="speed"></p>
+      </td>
+      <td class="result-cell" data-role="adjusted">0.0 км</td>
+      <td class="result-cell" data-role="time">0:00</td>
+      <td class="result-cell" data-role="gels">0</td>
+      <td class="actions-cell">
+        <button data-role="remove" class="icon-button" type="button" aria-label="Удалить этап">×</button>
+      </td>
+    </tr>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
